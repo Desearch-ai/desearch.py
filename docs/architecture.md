@@ -163,7 +163,7 @@ Monitors live under `/desearch/monitors` and are long-lived resources with runs 
 `desearch_py/__init__.py` is the package boundary for consumers. It re-exports:
 
 - `Desearch`
-- `DesearchAPIError`, plus the People Search errors `PeopleTaskConflictError` and `PeopleTaskTimeoutError` the Company Search errors `CompanyTaskConflictError` and `CompanyTaskTimeoutError`, and the Monitors error `MonitorRunTimeoutError`
+- `DesearchAPIError`, plus the People Search errors `PeopleTaskConflictError` and `PeopleTaskTimeoutError`, the Company Search errors `CompanyTaskConflictError` and `CompanyTaskTimeoutError`, and the Monitors error `MonitorRunTimeoutError`
 - `verify_webhook_signature`, `SIGNATURE_HEADER`, and `DEFAULT_TOLERANCE_SECONDS`
 - enums such as `Tool`, `WebTool`, `DateFilter`, `ResultType`, `Sort`
 - response models
