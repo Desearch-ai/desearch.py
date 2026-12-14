@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Live smoke test for the Monitors methods (desearch-py 1.13.0).
+"""Live smoke test for the Monitors methods (desearch-py 1.14.0).
 
 Creates one monitor without running it, calls every free Monitors method on
 it, and deletes it. With ``--with-run`` it also triggers one run, waits for
