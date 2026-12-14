@@ -629,30 +629,35 @@ from desearch_py import Desearch, MonitorEvent, MonitorInterval, MonitorSource
 
 async def main() -> None:
     async with Desearch(api_key="your_api_key") as client:
+        # The same settings for the estimate and the monitor, so the prices match.
+        settings = {
+            "sources": [MonitorSource.WEB, MonitorSource.X, MonitorSource.REDDIT],
+            "interval": MonitorInterval.ONE_DAY,
+            "options": {"x": {"count": 20, "lang": "en"}, "web": {"count": 10}},
+        }
+
         # The most one run, and a month of runs, can cost. Free.
-        estimate = await client.estimate_monitor(
-            sources=[MonitorSource.WEB, MonitorSource.X], interval=MonitorInterval.ONE_DAY
-        )
+        estimate = await client.estimate_monitor(**settings)
         print(estimate.max_run_cost_usd, estimate.max_monthly_cost_usd)
 
-        # Create it. Free; the first run is queued at once (run_now=False to wait).
+        # Create it. Free. By default the first run is queued at once; run_now=False
+        # leaves it to trigger_monitor below, so this example pays for one run.
         monitor = await client.create_monitor(
             query="Bittensor subnet launches and updates",
             name="Bittensor subnet news",
             criteria=["Announces a new subnet, release or partnership"],
-            sources=[MonitorSource.WEB, MonitorSource.X, MonitorSource.REDDIT],
-            interval=MonitorInterval.ONE_DAY,
-            options={"x": {"count": 20, "lang": "en"}, "web": {"count": 10}},
+            **settings,
             webhook={
                 "url": "https://example.com/hooks/desearch",
                 "events": [MonitorEvent.ITEMS_FOUND, MonitorEvent.RUN_FAILED],
             },
             metadata={"team": "growth"},
+            run_now=False,
         )
         # Shown only now (and by rotate_monitor_webhook_secret). Store it.
         secret = monitor.webhook_secret
 
-        # Run it now, wait for the run, and read what it kept.
+        # Run it now (billed), wait for the run, and read what it kept.
         run = await client.trigger_monitor(monitor.monitor_id)
         run = await client.wait_for_monitor_run(monitor.monitor_id, run.run_id)
         print(run.status, run.item_count, run.cost_usd, run.stats["screen"])
