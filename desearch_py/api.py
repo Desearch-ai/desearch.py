@@ -3868,6 +3868,7 @@ class Desearch:
         metadata: Optional[Dict[str, str]] = None,
         run_now: Optional[bool] = None,
         *,
+        monthly_limit_usd: Optional[float] = None,
         include_metadata: bool = False,
     ) -> Union[Monitor, DesearchResponse[Monitor]]:
         """
@@ -3915,6 +3916,10 @@ class Desearch:
                 a public address) and ``events`` (see ``MonitorEvent``).
             metadata (Optional[Dict[str, str]]): Your labels (at most 20 keys), echoed in webhooks.
             run_now (Optional[bool]): Queue the first run at once (the API default is true).
+            monthly_limit_usd (Optional[float]): The most the monitor may spend in a calendar
+                month (UTC), 1 to 10,000 USD with at most 2 decimals. A run that could take the
+                month's spend past it does not start, and the monitor pauses
+                (``paused_reason`` ``monthly_limit``) until the 1st. No limit by default.
 
         Returns:
             Monitor: The monitor. With a webhook, ``webhook_secret`` holds its signing secret;
@@ -3924,7 +3929,8 @@ class Desearch:
             DesearchAPIError: 402 when the balance cannot hold one run (also with
                 ``run_now=False``), 409 when the account already has 25 monitors, 422 when a
                 value is invalid, including ``instagram`` without watched accounts or
-                hashtags and ``facebook`` without watched pages.
+                hashtags, ``facebook`` without watched pages, and a ``monthly_limit_usd``
+                below what one run can cost (``error_code`` ``monthly_limit_below_run``).
         """
         request = MonitorCreateRequest.model_validate(
             {
@@ -3939,6 +3945,7 @@ class Desearch:
                 "webhook": webhook,
                 "metadata": metadata,
                 "run_now": run_now,
+                "monthly_limit_usd": monthly_limit_usd,
             }
         )
         return await self._monitor_call(
@@ -3997,6 +4004,7 @@ class Desearch:
         limit: Optional[int] = None,
         cursor: Optional[str] = None,
         *,
+        owner_key_id: Optional[Union[str, UUID]] = None,
         include_metadata: bool = False,
     ) -> Union[MonitorList, DesearchResponse[MonitorList]]:
         """
@@ -4007,6 +4015,8 @@ class Desearch:
                 or a comma-separated string.
             limit (Optional[int]): Page size (1-100; the API default is 20).
             cursor (Optional[str]): ``next_cursor`` from the previous page.
+            owner_key_id (Optional[Union[str, UUID]]): Only monitors owned by this isolated API
+                key. Needs an account-wide API key (403 otherwise); pass it again on each page.
 
         Returns:
             MonitorList: Monitors and the cursor for the next page (``None`` on the last page).
@@ -4019,6 +4029,7 @@ class Desearch:
                 "status": _enum_value(status),
                 "limit": limit,
                 "cursor": cursor,
+                "owner_key_id": str(owner_key_id) if owner_key_id is not None else None,
             }.items()
             if v is not None
         }
@@ -4060,7 +4071,9 @@ class Desearch:
         status: Optional[Union[MonitorStatus, str]] = None,
         webhook: Optional[MonitorWebhookInput] = None,
         metadata: Optional[Dict[str, str]] = None,
+        monthly_limit_usd: Optional[float] = None,
         remove_webhook: bool = False,
+        remove_monthly_limit: bool = False,
         include_metadata: bool = False,
     ) -> Union[Monitor, DesearchResponse[Monitor]]:
         """
@@ -4083,13 +4096,22 @@ class Desearch:
             query, name, criteria, sources, interval, options, min_score, summary, webhook,
                 metadata: As in :meth:`create_monitor`.
             status (Optional[Union[MonitorStatus, str]]): ``active`` or ``paused``.
+            monthly_limit_usd (Optional[float]): As in :meth:`create_monitor`. Raising it starts a
+                monitor paused at its limit again; lowering it under this month's spend pauses
+                the monitor until the 1st.
             remove_webhook (bool): Remove the monitor's webhook (sends ``webhook: null``).
+            remove_monthly_limit (bool): Remove the monthly limit (sends
+                ``monthly_limit_usd: null``).
 
         Returns:
             Monitor: The monitor after the change.
         """
         if remove_webhook and webhook is not None:
             raise ValueError("Pass either webhook or remove_webhook=True, not both")
+        if remove_monthly_limit and monthly_limit_usd is not None:
+            raise ValueError(
+                "Pass either monthly_limit_usd or remove_monthly_limit=True, not both"
+            )
         request = MonitorUpdateRequest.model_validate(
             {
                 "query": query,
@@ -4103,11 +4125,14 @@ class Desearch:
                 "status": status,
                 "webhook": webhook,
                 "metadata": metadata,
+                "monthly_limit_usd": monthly_limit_usd,
             }
         )
         body = request.model_dump(exclude_none=True, mode="json")
         if remove_webhook:
             body["webhook"] = None
+        if remove_monthly_limit:
+            body["monthly_limit_usd"] = None
         return await self._monitor_call(
             "PATCH", self._monitor_path(monitor_id), Monitor, include_metadata, json=body
         )
@@ -4194,7 +4219,8 @@ class Desearch:
 
         Raises:
             DesearchAPIError: 402 when the balance cannot hold one run, 409 when a run is
-                already queued or running.
+                already queued or running, or when the run could pass the monthly limit
+                (``error_code`` ``monthly_limit_reached``).
         """
         return await self._monitor_call(
             "POST",
@@ -4249,6 +4275,10 @@ class Desearch:
 
         Returns:
             MonitorRunWithItems: The run and its ``items``.
+
+        Raises:
+            DesearchAPIError: 404 for an unknown run, 410 when the content of a private
+                monitor's run was purged.
         """
         path = self._monitor_path(
             monitor_id, f"/runs/{quote(str(run_id), safe='')}"

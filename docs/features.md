@@ -217,13 +217,13 @@ A monitor reruns a search over web, X, Reddit, YouTube, Threads, TikTok, and the
 
 | Method | Endpoint | Status | Notes |
 |---|---|---|---|
-| `create_monitor` | `POST /desearch/monitors` | ✅ | `query`, `name`, `criteria`, `sources` (`MonitorSource`), `interval` (`MonitorInterval`), `options` (dict or `MonitorOptions`, including `meta_ads.count` and watched accounts `x.accounts`, `reddit.subreddits`, `youtube.channels`, `tiktok.accounts`, `threads.accounts`, `instagram.accounts`, `facebook.pages`, and watched hashtags `tiktok.hashtags`, `instagram.hashtags`; Instagram needs accounts or hashtags and Facebook pages, 422 otherwise), `min_score`, `summary`, `webhook` (dict or `MonitorWebhookConfig`, `events` as `MonitorEvent`), `metadata`, `run_now`. Returns `Monitor`; `webhook_secret` only here. |
+| `create_monitor` | `POST /desearch/monitors` | ✅ | `query`, `name`, `criteria`, `sources` (`MonitorSource`), `interval` (`MonitorInterval`), `options` (dict or `MonitorOptions`, including `meta_ads.count` and watched accounts `x.accounts`, `reddit.subreddits`, `youtube.channels`, `tiktok.accounts`, `threads.accounts`, `instagram.accounts`, `facebook.pages`, and watched hashtags `tiktok.hashtags`, `instagram.hashtags`; Instagram needs accounts or hashtags and Facebook pages, 422 otherwise), `min_score`, `summary`, `webhook` (dict or `MonitorWebhookConfig`, `events` as `MonitorEvent`), `metadata`, `run_now`, `monthly_limit_usd`. Returns `Monitor`; `webhook_secret` only here. |
 | `estimate_monitor` | `POST /desearch/monitors/estimate` | ✅ | `sources`, `options`, `summary`, `interval`. Returns `MonitorEstimate`. |
-| `list_monitors` | `GET /desearch/monitors` | ✅ | `status` (list or comma string), `limit`, `cursor`. Returns `MonitorList` with `next_cursor`. |
+| `list_monitors` | `GET /desearch/monitors` | ✅ | `status` (list or comma string), `limit`, `cursor`, `owner_key_id`. Returns `MonitorList` with `next_cursor`. |
 | `get_monitor` | `GET /desearch/monitors/{monitor_id}` | ✅ | Returns `Monitor` with `last_run`, `stats`, and `webhook.last_delivery` (`MonitorWebhookDelivery` or `None`). |
-| `update_monitor` | `PATCH /desearch/monitors/{monitor_id}` | ✅ | Sends only the given fields; `remove_webhook=True` sends `webhook: null`. `pause_monitor` / `resume_monitor` set `status`. |
+| `update_monitor` | `PATCH /desearch/monitors/{monitor_id}` | ✅ | Sends only the given fields; `remove_webhook=True` sends `webhook: null` and `remove_monthly_limit=True` sends `monthly_limit_usd: null`. `pause_monitor` / `resume_monitor` set `status`. |
 | `delete_monitor` | `DELETE /desearch/monitors/{monitor_id}` | ✅ | Returns `MonitorDeleted`. |
-| `trigger_monitor` | `POST /desearch/monitors/{monitor_id}/trigger` | ✅ | Returns the queued `MonitorRun`; HTTP 409 while a run is queued or running. |
+| `trigger_monitor` | `POST /desearch/monitors/{monitor_id}/trigger` | ✅ | Returns the queued `MonitorRun`; HTTP 409 while a run is queued or running, or when the run could pass the monthly limit. |
 | `list_monitor_runs` | `GET /desearch/monitors/{monitor_id}/runs` | ✅ | `limit`, `cursor`. Returns `MonitorRunList`. |
 | `get_monitor_run` | `GET /desearch/monitors/{monitor_id}/runs/{run_id}` | ✅ | Returns `MonitorRunWithItems`. |
 | `list_monitor_items` | `GET /desearch/monitors/{monitor_id}/items` | ✅ | `limit`, `cursor`, `source` (any `MonitorSource`). Returns `MonitorItemList`, newest first. |

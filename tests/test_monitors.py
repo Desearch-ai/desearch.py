@@ -3,6 +3,7 @@ import hmac
 import json
 import time
 import unittest
+from uuid import UUID
 
 from aiohttp import web
 
@@ -612,6 +613,45 @@ class MonitorCrudTests(_ClientTestCase):
             )
         self.assertEqual(client.client.requests, [])
 
+    async def test_create_sends_the_monthly_limit_and_reads_the_month(self):
+        body = _monitor(monthly_limit_usd=5, spent_this_month_usd=0.0213, items_this_month=12)
+        client = self.make_client(FakeResponse(json_data=body, status=201))
+        monitor = await client.create_monitor(QUERY, monthly_limit_usd=5)
+        self.assertEqual(
+            self.request(client)[2]["json"], {"query": QUERY, "monthly_limit_usd": 5.0}
+        )
+        self.assertEqual(monitor.monthly_limit_usd, 5)
+        self.assertEqual(monitor.spent_this_month_usd, 0.0213)
+        self.assertEqual(monitor.items_this_month, 12)
+
+    async def test_update_can_set_or_remove_the_monthly_limit(self):
+        client = self.make_client(
+            FakeResponse(json_data=_monitor(monthly_limit_usd=10.5)),
+            FakeResponse(json_data=_monitor(monthly_limit_usd=None)),
+            FakeResponse(json_data=_monitor()),
+        )
+        await client.update_monitor(MONITOR_ID, monthly_limit_usd=10.5)
+        monitor = await client.update_monitor(MONITOR_ID, remove_monthly_limit=True)
+        await client.update_monitor(MONITOR_ID, name="kept")
+        self.assertIsNone(monitor.monthly_limit_usd)
+        bodies = [self.request(client, i)[2]["json"] for i in range(3)]
+        self.assertEqual(
+            bodies, [{"monthly_limit_usd": 10.5}, {"monthly_limit_usd": None}, {"name": "kept"}]
+        )
+
+    async def test_update_refuses_a_monthly_limit_and_its_removal_together(self):
+        client = self.make_client()
+        with self.assertRaises(ValueError):
+            await client.update_monitor(
+                MONITOR_ID, monthly_limit_usd=5, remove_monthly_limit=True
+            )
+        self.assertEqual(client.client.requests, [])
+
+    async def test_list_sends_the_owner_key_id(self):
+        client = self.make_client(FakeResponse(json_data={"monitors": [], "next_cursor": None}))
+        await client.list_monitors(owner_key_id=UUID(MONITOR_ID))
+        self.assertEqual(self.request(client)[2]["params"], {"owner_key_id": MONITOR_ID})
+
     async def test_pause_and_resume_patch_the_status(self):
         client = self.make_client(
             FakeResponse(json_data=_monitor(status="paused", paused_reason="user")),
@@ -707,6 +747,25 @@ class MonitorRunTests(_ClientTestCase):
         self.assertEqual([item.item_id for item in run.items], ["1842", "1841"])
         self.assertEqual(run.items[0].data["likes"], 120)
         self.assertEqual(self.request(client)[0:2], ("GET", f"{BASE}/runs/{RUN_ID}"))
+
+    async def test_run_content_fields_are_typed_and_optional(self):
+        client = self.make_client(
+            FakeResponse(json_data=_run(items=[])),
+            FakeResponse(
+                json_data=_run(
+                    items=[],
+                    content_state="available",
+                    content_expires_at="2026-11-04T09:00:41Z",
+                    content_generation=RUN_ID,
+                )
+            ),
+        )
+        public = await client.get_monitor_run(MONITOR_ID, RUN_ID)
+        private = await client.get_monitor_run(MONITOR_ID, RUN_ID)
+        self.assertIsNone(public.content_state)
+        self.assertEqual(
+            (private.content_state, private.content_generation), ("available", RUN_ID)
+        )
 
     async def test_run_stats_list_accounts_that_failed(self):
         stats = {

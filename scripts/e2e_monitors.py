@@ -246,6 +246,36 @@ async def run_monitors(run: SmokeRun, with_run: bool) -> None:
             )[-1],
         )
         await run.call(
+            "update_monitor monthly_limit_usd",
+            lambda: client.update_monitor(monitor_id, monthly_limit_usd=2.5),
+            lambda m: (
+                _expect(m.monthly_limit_usd == 2.5, f"limit {m.monthly_limit_usd}"),
+                _expect(m.spent_this_month_usd is not None, "no spent_this_month_usd"),
+                _expect(m.items_this_month is not None, "no items_this_month"),
+                f"limit ${m.monthly_limit_usd}, spent ${m.spent_this_month_usd}",
+            )[-1],
+        )
+        await run.call(
+            "update_monitor remove_monthly_limit",
+            lambda: client.update_monitor(monitor_id, remove_monthly_limit=True),
+            lambda m: (
+                _expect(m.monthly_limit_usd is None, f"limit {m.monthly_limit_usd}"),
+                "removed",
+            )[-1],
+        )
+        await run.expect_status(
+            "update_monitor monthly_limit_usd below 1",
+            lambda: client.update_monitor(monitor_id, monthly_limit_usd=0.5),
+            422,
+        )
+        await run.call(
+            "list_monitors owner_key_id",
+            lambda: client.list_monitors(
+                owner_key_id="00000000-0000-0000-0000-000000000000"
+            ),
+            lambda page: _expect(page.monitors == [], "unexpected monitors") or "no monitors",
+        )
+        await run.call(
             "pause_monitor",
             lambda: client.pause_monitor(monitor_id),
             lambda m: (

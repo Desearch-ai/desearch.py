@@ -5,9 +5,10 @@ All notable changes to this project are documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
-> Note: the version in this repository is 1.13.0, but the latest release
-> published on PyPI is 1.2.1. Versions 1.3.0 through 1.6.2 were never published
-> to PyPI and are not recorded individually here.
+> Note: the latest release on PyPI is 1.13.0, published on 2026-12-14. The one
+> before it is 1.2.1. Versions 1.7.0 through 1.12.0 were not published
+> separately: their changes first reached PyPI in 1.13.0. Versions 1.3.0 through
+> 1.6.2 were never published either and are not recorded individually here.
 
 ## [1.14.0] - unreleased (not yet published to PyPI)
 
@@ -85,13 +86,40 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   `MonitorWebhookConfig`; `MonitorWebhookDelivery`; enums `MonitorSource`,
   `MonitorInterval`, `MonitorEvent`, `MonitorStatus` and `MonitorRunStatus`;
   and `MONITOR_RUN_ENDED_STATUSES`.
+- `monthly_limit_usd` on `create_monitor` and `update_monitor`: the most a
+  monitor may spend in a calendar month (UTC, 1 to 10,000 USD).
+  `update_monitor(remove_monthly_limit=True)` removes it (sends `null`). New
+  fields `Monitor.monthly_limit_usd`, `spent_this_month_usd` and
+  `items_this_month`, `paused_reason` `monthly_limit` and `fail_reason`
+  `monthly_limit_reached`.
+- `list_monitors(owner_key_id=...)`: only monitors owned by one isolated API
+  key (needs an account-wide key), and `MonitorRun.content_state`,
+  `content_expires_at` and `content_generation`, set on private runs only.
+  There is no method for `POST .../runs/{run_id}/ack`, which only isolated
+  keys can call.
 - `scripts/e2e_monitors.py`, a live smoke test of every Monitors method
   (`--base-url`, `--key-env`, `--with-run` for one billed run, `--with-accounts`
   for TikTok and watched accounts, `--with-social` for Instagram, Facebook,
   Meta ads and Threads accounts without a run; it deletes every monitor it
   creates; not run by CI).
 
-## [1.13.0] - unreleased (not yet published to PyPI)
+### Changed
+
+- The wheel and sdist carry the same metadata whichever tool builds them
+  (`setup.py` or `poetry build`): name `desearch-py`, dependencies
+  `aiohttp>=3.8` and `pydantic>=2.0`, Python `>=3.10,<4.0`, the MIT license
+  and links to the repository, documentation and changelog. `setup.py` no
+  longer lists `typing-extensions`, which the package does not import.
+
+### Fixed
+
+- README links to files in the repository are absolute, so they open from the
+  PyPI page.
+
+## [1.13.0] - 2026-12-14
+
+First PyPI release since 1.2.1. It also contains everything listed under 1.7.0
+to 1.12.0 below.
 
 ### Added
 
@@ -118,12 +146,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - `ai_search` covers X posts and web (from the Desearch index) with an
   optional AI summary. Web results are capped at 20 per request.
 
-## [1.12.0] - unreleased (not yet published to PyPI)
-
-> Waits for the Company Search API release that adds `max_cost_usd` and
-> `continue_from` (desearch-public-api#624). Until then the API rejects a
-> request that sends either one with HTTP 422; requests without them work as
-> before.
+## [1.12.0] - not published separately (on PyPI in 1.13.0)
 
 ### Added
 
@@ -156,7 +179,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
   minimum of 2 companies when it delivers any. Since the 2026-11-02 price
   release the minimum is 1, as for Company Enrich.
 
-## [1.11.0] - unreleased (not yet published to PyPI)
+## [1.11.0] - not published separately (on PyPI in 1.13.0)
 
 Full API coverage (TikTok, Instagram, Facebook, Search API, network stats;
 desearch.py#35) and YouTube, Reddit and Threads (desearch.py#38) ship together
@@ -218,7 +241,7 @@ in this release.
 - `scripts/e2e_full_coverage.py`, a live smoke test of the new methods (needs
   `DESEARCH_API_KEY`; not run by CI).
 
-## [1.10.0] - unreleased (not yet published to PyPI)
+## [1.10.0] - not published separately (on PyPI in 1.13.0)
 
 ### Added
 
@@ -252,21 +275,21 @@ in this release.
   `CompanyCompletionReason` (adds `all_domains_processed`) and
   `CompanyEmailStatus`.
 
-## [1.9.0] - unreleased (not yet published to PyPI)
+## [1.9.0] - not published separately (on PyPI in 1.13.0)
 
 ### Added
 
 - `extract(..., format="markdown")` returns the page as markdown (headings,
   lists, tables and code). `full_page` applies to `format="text"` only.
 
-## [1.8.0] - unreleased (not yet published to PyPI)
+## [1.8.0] - not published separately (on PyPI in 1.13.0)
 
 ### Added
 
 - `extract(..., full_page=True)` returns all visible text of the page instead
   of its main content (with `format="text"`).
 
-## [1.7.0] - unreleased (not yet published to PyPI)
+## [1.7.0] - not published separately (on PyPI in 1.13.0)
 
 ### Breaking changes
 

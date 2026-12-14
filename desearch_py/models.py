@@ -2436,6 +2436,7 @@ class MonitorCreateRequest(BaseModel):
     webhook: Optional[MonitorWebhookConfig] = None
     metadata: Optional[Dict[str, str]] = None
     run_now: Optional[bool] = None
+    monthly_limit_usd: Optional[float] = None
 
     @field_validator("sources", mode="before")
     @classmethod
@@ -2464,6 +2465,7 @@ class MonitorUpdateRequest(BaseModel):
     status: Optional[str] = None
     webhook: Optional[MonitorWebhookConfig] = None
     metadata: Optional[Dict[str, str]] = None
+    monthly_limit_usd: Optional[float] = None
 
     @field_validator("sources", mode="before")
     @classmethod
@@ -2506,8 +2508,9 @@ class MonitorEstimateRequest(BaseModel):
 class MonitorWebhookDelivery(BaseModel):
     """The newest delivery to a monitor's webhook. ``status`` is ``pending``
     (waiting for its first or next attempt at ``next_attempt_at``, with the
-    last answer in ``status_code`` and ``error``), ``delivered``, or
-    ``failed`` (every retry used). ``event`` is a ``MonitorEvent`` value.
+    last answer in ``status_code`` and ``error``), ``delivered``, ``failed``
+    (every retry used), or ``superseded_purged`` (retired because a private
+    run's content was acknowledged). ``event`` is a ``MonitorEvent`` value.
     Test events from :meth:`Desearch.test_monitor_webhook` are not
     deliveries and do not change it."""
 
@@ -2559,9 +2562,15 @@ class MonitorStats(BaseModel):
 
 class Monitor(BaseModel):
     """A monitor. ``status`` is ``active`` or ``paused``; ``paused_reason`` is
-    ``None``, ``user``, ``insufficient_credits`` or ``webhook_failing``.
+    ``None``, ``user``, ``insufficient_credits``, ``webhook_failing``,
+    ``monthly_limit`` (starts again by itself on the 1st of next month, UTC,
+    shown in ``next_run_at``), ``owner_revoked`` (the key that owns the monitor
+    was revoked; it cannot resume) or ``private_provider_unavailable``.
     ``max_run_cost_usd`` is the most one run can cost (held on the balance
-    while it runs). ``webhook_secret`` (``whsec_…``) is set only on the
+    while it runs). ``monthly_limit_usd`` is the most it may spend in a
+    calendar month (UTC), ``None`` for no limit; ``spent_this_month_usd`` (what
+    this month's runs were billed, with what a run in progress still holds) and
+    ``items_this_month`` count this month. ``webhook_secret`` (``whsec_…``) is set only on the
     response of create (with a webhook), of an update that changes the webhook
     URL, and of :meth:`Desearch.rotate_monitor_webhook_secret`; keep it to
     verify deliveries with :func:`desearch_py.verify_webhook_signature`."""
@@ -2582,6 +2591,9 @@ class Monitor(BaseModel):
     webhook: Optional[MonitorWebhook] = None
     metadata: Dict[str, str] = Field(default_factory=dict)
     max_run_cost_usd: float
+    monthly_limit_usd: Optional[float] = None
+    spent_this_month_usd: Optional[float] = None
+    items_this_month: Optional[int] = None
     next_run_at: Optional[str] = None
     last_run: Optional[MonitorLastRun] = None
     stats: MonitorStats = Field(default_factory=MonitorStats)
@@ -2644,13 +2656,15 @@ class MonitorItem(BaseModel):
 class MonitorRun(BaseModel):
     """One run of a monitor. ``trigger`` is ``schedule`` or ``manual``.
     ``fail_reason`` is ``None``, ``insufficient_credits``,
-    ``all_sources_failed``, ``worker_lost`` or ``internal_error``.
+    ``monthly_limit_reached``, ``all_sources_failed``, ``worker_lost`` or ``internal_error``.
     ``stats.sources`` counts per source what was ``fetched``, ``in_window``,
     ``new`` and ``passed``, with ``accounts_failed`` and ``hashtags_failed``
     listing watched accounts and hashtags that could not be read;
     ``stats.screen`` is ``ai`` (screened by an AI classifier) or ``keyword``
     (the fallback). ``reserved_usd`` is the hold and ``cost_usd`` what the run was
-    billed (``None`` until it is billed)."""
+    billed (``None`` until it is billed). ``content_state`` (``active``,
+    ``available`` or ``purged``), ``content_expires_at`` and
+    ``content_generation`` are set only on runs of a private monitor."""
 
     model_config = ConfigDict(extra="allow")
 
@@ -2669,6 +2683,9 @@ class MonitorRun(BaseModel):
     created_at: str
     started_at: Optional[str] = None
     finished_at: Optional[str] = None
+    content_state: Optional[str] = None
+    content_expires_at: Optional[str] = None
+    content_generation: Optional[str] = None
 
     @property
     def is_finished(self) -> bool:
