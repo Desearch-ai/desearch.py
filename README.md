@@ -48,42 +48,34 @@ async def main() -> None:
 asyncio.run(main())
 ```
 
-### Run an AI Search over X
-
-AI Search covers X posts, with web results from the Desearch index and an optional AI summary. For web only, use `search_api`.
+### Search X posts
 
 ```python
-result = await client.ai_search(
-    prompt="What are people saying about Bittensor this week?",
-    tools=["twitter", "web"],
-    count=10,
-)
-print(result)
+posts = await client.x_search(query="Bittensor subnet updates", sort="Latest", count=10)
+print(posts)
 ```
-
 
 ### Read optional response cost metadata
 
-Default calls continue to return the original typed payload only:
+By default the methods return the typed payload:
 
 ```python
-result = await client.ai_search(
-    prompt="What happened in Bittensor this week?",
-    tools=["web", "twitter"],
-)
-print(result.text)
+result = await client.search_api("What happened in Bittensor this week?", summary=True)
+if result.summary:
+    print(result.summary.text)
 ```
 
-When you want per-request cost visibility, opt in with `include_metadata=True`:
+For per-request cost, pass `include_metadata=True`:
 
 ```python
-response = await client.ai_search(
-    prompt="What happened in Bittensor this week?",
-    tools=["web", "twitter"],
+response = await client.search_api(
+    "What happened in Bittensor this week?",
+    summary=True,
     include_metadata=True,
 )
 
-print(response.data.text)
+if response.data.summary:
+    print(response.data.summary.text)
 print(response.metadata.cost_usd)
 print(response.metadata.usage_count)
 print(response.metadata.service)
@@ -846,11 +838,11 @@ It calls each new method once with the smallest counts, reads one more page wher
 
 - `search_api` — `POST /search`, web search with an optional summary
 
-### AI search
+### Deprecated search methods for existing customers
 
-- `ai_search` — X posts and web with an optional AI summary; also accepts `start_date`/`end_date` (UTC `YYYY-MM-DDTHH:MM:SSZ`), `include_domains`/`exclude_domains`, and `result_type` (`ONLY_LINKS` / `LINKS_WITH_FINAL_SUMMARY`). `date_filter` is a deprecated relative window the API translates into a date range.
-- `ai_web_links_search` — deprecated (emits `DeprecationWarning`); use `search_api`
-- `ai_x_links_search`
+- `ai_search` — use `search_api(query, summary=True)` for web results or `x_search(query=query)` for X posts.
+- `ai_web_links_search` — use `search_api(query)`. The legacy method emits `DeprecationWarning`.
+- `ai_x_links_search` — use `x_search(query=query)`.
 
 ### X / Twitter endpoints
 
