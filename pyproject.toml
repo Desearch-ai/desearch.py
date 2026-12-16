@@ -1,10 +1,21 @@
 [tool.poetry]
 authors = ["Desearch AI <hello@desearch.ai>"]
+classifiers = [
+  "Operating System :: OS Independent",
+]
 description = "Python SDK for Desearch API."
+documentation = "https://desearch.ai/docs"
+license = "MIT"
 name = "desearch-py"
 readme = "README.md"
+repository = "https://github.com/Desearch-ai/desearch.py"
 # Keep in sync with desearch_py/__init__.py; enforced by tests/test_version_consistency.py.
-version = "1.13.0"
+version = "1.14.0"
+
+# setup.py (publish.yml) declares the same metadata as this file (poetry build);
+# tests/test_version_consistency.py checks it.
+[tool.poetry.urls]
+Changelog = "https://github.com/Desearch-ai/desearch.py/blob/main/CHANGELOG.md"
 
 [tool.poetry.dependencies]
 aiohttp = ">=3.8"
