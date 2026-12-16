@@ -177,7 +177,8 @@ YouTube
 ``youtube_transcript(video_id, language=None)``
    ``GET /desearch/youtube/transcript/{video_id}``. Returns
    ``YouTubeTranscript`` (``text`` and timed ``segments``). A video without
-   captions is a 404 (not charged).
+   captions is a 404 (not charged unless the data source already charged for
+   the read).
 
 ``youtube_comments(video_id, order=None, cursor=None)``
    ``GET /desearch/youtube/comments/{video_id}``. Top-level comments;
@@ -244,7 +245,11 @@ Threads
    continuation posts in ``threadItems``.
 
 YouTube, Reddit and Threads methods take no ``count`` and are billed one
-request per call, including an empty page; a 404, a 422 and a 5xx are free.
+request per call, including an empty page. A 422 is not charged. A 404 or a 5xx
+is not charged unless the data source already charged for the read;
+``provider_unavailable`` is never charged. An unknown YouTube channel is a 404
+billed one request, or two on ``youtube_channel_videos``, where a channel with
+no videos is also billed two.
 
 
 Pagination
