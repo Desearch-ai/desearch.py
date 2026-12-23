@@ -215,7 +215,7 @@ asyncio.run(main())
 
 ## YouTube, Reddit, and Threads
 
-Public YouTube videos, transcripts, comments and channels; Reddit posts, subreddits and comment trees; and Threads posts and profiles. Each call is billed as one request ($2.07 per 1,000), including an empty page; a 404, a 422, and a 5xx are not charged. Path parameters are percent-encoded, so a full video, post, or thread URL works where an ID does.
+Public YouTube videos, transcripts, comments and channels; Reddit posts, subreddits and comment trees; and Threads posts and profiles. Each call is billed as one request ($2.07 per 1,000), including an empty page. A 422 is not charged. A 404 or a 5xx is not charged unless the data source already charged for the read; `provider_unavailable` is never charged. An unknown YouTube channel is a 404 billed one request, or two on `youtube_channel_videos`, where a channel with no videos is also billed two. Path parameters are percent-encoded, so a full video, post, or thread URL works where an ID does.
 
 | Method | Route | Returns | Pages with `cursor` |
 |---|---|---|---|
@@ -240,7 +240,7 @@ Every method also takes the keyword-only `include_metadata`. These routes take n
 
 - Filter values: `youtube_search` `type` is `videos`, `shorts`, `channels` or `playlists`; `upload_date` is `today`, `this_week`, `this_month` or `this_year`; `sort_by` is `relevance` or `popular`; `duration` is `under_3_min`, `between_3_and_20_min` or `over_20_min`. `youtube_comments` `order` is `top` or `newest`; `youtube_channel_videos` `sort` is `latest` (default) or `popular`. `reddit_search` `sort` is `relevance`, `new`, `top` or `comment_count`; `reddit_subreddit_posts` `sort` is `best`, `hot`, `new`, `top` or `rising`; `timeframe` is `all`, `day`, `week`, `month` or `year`.
 - `YouTubeItem.type` is `video`, `short`, `live`, `channel` or `playlist`. List items only carry a relative date (`publishedText`, such as "9 days ago"); `publishedAt` is derived from it.
-- `youtube_transcript` raises `DesearchAPIError` with status 404 (not charged) when the video has no captions. `YouTubeVideo.captionLanguages` lists the `languageCode` values it takes.
+- `youtube_transcript` raises `DesearchAPIError` with status 404 (not charged unless the data source already charged for the read) when the video has no captions. `YouTubeVideo.captionLanguages` lists the `languageCode` values it takes.
 - `youtube_channel` and `youtube_channel_videos` take a handle with or without `@`, or a channel ID (`UC…`).
 - Subreddit names are case-sensitive (`AskReddit`, not `askreddit`). On `reddit_subreddit_posts`, `timeframe` applies to `sort="top"`; without a `sort` it means top.
 - `reddit_comments` returns top-level comments with the replies Reddit loaded alongside them in `RedditComment.replies`; `hasMoreReplies` says Reddit has more than it loaded.

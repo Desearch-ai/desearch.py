@@ -1929,9 +1929,13 @@ class Desearch:
 
     # ─── YouTube ─────────────────────────────────────────────────────────────
     #
-    # Each call is billed as one request, including an empty page; a 404, a
-    # 422 and a 5xx are free. List methods return one page and take no
-    # ``count``: the page size is whatever YouTube or Reddit returns.
+    # Each call is billed as one request, including an empty page. A 422 is not
+    # charged. A 404 or a 5xx is not charged unless the data source already
+    # charged for the read; ``provider_unavailable`` is never charged. An
+    # unknown YouTube channel is a 404 billed one request, or two on
+    # ``youtube_channel_videos``, where a channel with no videos is also billed
+    # two. List methods return one page and take no ``count``: the page size is
+    # whatever YouTube or Reddit returns.
 
     async def youtube_search(
         self,
@@ -2020,7 +2024,8 @@ class Desearch:
         timed segments.
 
         A video without captions raises :class:`DesearchAPIError` with status
-        404, which is not charged.
+        404, which is not charged unless the data source already charged for
+        the read.
 
         Args:
             video_id (str): Video or Short ID or its full URL.
