@@ -19,18 +19,25 @@ def read_version():
 
 
 setup(
-    name="desearch_py",
+    # Keep the metadata in sync with pyproject.toml; enforced by
+    # tests/test_version_consistency.py.
+    name="desearch-py",
     version=read_version(),
-    description="A Python SDK for interacting with the Desearch API service.",
-    author="Desearch",
-    author_email="",
+    description="Python SDK for Desearch API.",
+    author="Desearch AI",
+    author_email="hello@desearch.ai",
     license="MIT",
+    project_urls={
+        "Documentation": "https://desearch.ai/docs",
+        "Repository": "https://github.com/Desearch-ai/desearch.py",
+        "Changelog": "https://github.com/Desearch-ai/desearch.py/blob/main/CHANGELOG.md",
+    },
     package_data={"desearch_py": ["py.typed"]},
     packages=find_packages(),
-    install_requires=["aiohttp", "typing-extensions", "pydantic"],
-    python_requires=">=3.10",
+    install_requires=["aiohttp>=3.8", "pydantic>=2.0"],
+    python_requires=">=3.10,<4.0",
     long_description_content_type="text/markdown",
-    long_description=open("README.md").read(),
+    long_description=(Path(__file__).parent / "README.md").read_text(encoding="utf-8"),
     classifiers=[
         "Programming Language :: Python :: 3",
         "License :: OSI Approved :: MIT License",
