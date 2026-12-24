@@ -247,11 +247,11 @@ Threads
    continuation posts in ``threadItems``.
 
 YouTube, Reddit and Threads methods take no ``count`` and are billed one
-request per call, including an empty page. A 422 is not charged. A 404 or a 5xx
-is not charged unless the data source already charged for the read;
-``provider_unavailable`` is never charged. An unknown YouTube channel is a 404
-billed one request, or two on ``youtube_channel_videos``, where a channel with
-no videos is also billed two.
+request per call, including an empty page. A 422 is not charged. A 5xx is never
+charged. A 404 is not charged unless the data source already charged for the
+read; ``provider_unavailable`` is never charged. An unknown YouTube channel is a
+404 billed one request, or two on ``youtube_channel_videos``, where a channel
+with no videos is also billed two.
 
 
 Pagination
