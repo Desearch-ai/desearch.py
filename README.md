@@ -215,7 +215,7 @@ asyncio.run(main())
 
 ## YouTube, Reddit, and Threads
 
-Public YouTube videos, transcripts, comments and channels; Reddit posts, subreddits and comment trees; and Threads posts and profiles. Each call is billed as one request ($2.07 per 1,000), including an empty page. A 422 is not charged. A 404 or a 5xx is not charged unless the data source already charged for the read; `provider_unavailable` is never charged. An unknown YouTube channel is a 404 billed one request, or two on `youtube_channel_videos`, where a channel with no videos is also billed two. Path parameters are percent-encoded, so a full video, post, or thread URL works where an ID does.
+Public YouTube videos, transcripts, comments and channels; Reddit posts, subreddits and comment trees; and Threads posts and profiles. Each call is billed as one request ($2.07 per 1,000), including an empty page. A 422 is not charged. A 5xx is never charged. A 404 is not charged unless the data source already charged for the read; `provider_unavailable` is never charged. An unknown YouTube channel is a 404 billed one request, or two on `youtube_channel_videos`, where a channel with no videos is also billed two. Path parameters are percent-encoded, so a full video, post, or thread URL works where an ID does.
 
 | Method | Route | Returns | Pages with `cursor` |
 |---|---|---|---|
