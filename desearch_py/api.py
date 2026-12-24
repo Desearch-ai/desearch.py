@@ -654,7 +654,7 @@ class Desearch:
         DesearchResponse[Union[ResponseData, Dict[str, Any]]],
     ]:
         """
-        AI Search: X posts and web (from our index) with an optional AI summary; for web-only search use :meth:`search_api`.
+        Deprecated: use :meth:`search_api` for web results and :meth:`x_search` for X posts.
 
         Args:
             prompt (str): Search query prompt.
@@ -754,7 +754,7 @@ class Desearch:
         include_metadata: bool = False,
     ) -> Union[XLinksSearchResponse, DesearchResponse[XLinksSearchResponse]]:
         """
-        Search for X (Twitter) post links matching a prompt using AI.
+        Deprecated: use :meth:`x_search` for X posts.
 
         Args:
             prompt (str): Search query prompt.
